@@ -1187,40 +1187,35 @@ class SystemCustomizer:
 
 
     def apply_theme_assets(self, chroot):
+        if getattr(chroot, "mode", "") == "mock":
+            return
         import json
         import shutil
-        from pathlib import Path
-        try:
-            from core.path_utils import resolve_from_project
-        except ImportError:
-            try:
-                # deb_dev_builder/core or fedora_builder/core
-                from ..core.path_utils import resolve_from_project
-            except ImportError:
-                def resolve_from_project(p): return Path(p)
-            
+        from suse_builder.core.path_utils import resolve_from_project
+
+        root_dir = getattr(chroot, "target_root", None) or getattr(chroot, "chroot_path", None) or self.target_root
         mapping_file = resolve_from_project("configs/assets/theme_mapping.json")
         assets_dir = resolve_from_project("configs/assets")
-        
+
         if not mapping_file.exists():
             return
-            
+
         try:
             with open(mapping_file, 'r') as f:
                 mapping = json.load(f)
-                
+
             for asset_name, paths in mapping.items():
                 src = assets_dir / asset_name
                 if src.exists():
                     for target in paths:
-                        target_path = chroot.chroot_path / target.lstrip('/')
+                        rel_target = target.lstrip('/')
+                        if rel_target.startswith(("themes/", "icons/")):
+                            rel_target = f"usr/share/{rel_target}"
+                        target_path = root_dir / rel_target
                         target_path.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(src, target_path)
         except Exception as e:
-            if 'logger' in globals():
-                logger.error(f"Failed to apply theme assets: {e}")
-            else:
-                print(f"Failed to apply theme assets: {e}")
+            logger.error(f"Failed to apply theme assets: {e}")
 
     def copy_custom_files(self):
         """

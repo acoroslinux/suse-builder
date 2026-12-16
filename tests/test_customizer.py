@@ -194,5 +194,18 @@ def test_configure_deepin_defaults_creates_gschema_override(tmp_path):
     assert "deepin-dark" in override_file.read_text()
 
 
+def test_apply_theme_assets_installs_xfwm4_titles_into_usr_share_themes(tmp_path):
+    from suse_builder.core.chroot_manager import ChrootManager
+    chroot = ChrootManager(tmp_path / "chroot", mode="real")
+    chroot.target_root.mkdir(parents=True, exist_ok=True)
+    customizer = SystemCustomizer(chroot, {"desktop": "xfce"})
+
+    customizer.apply_theme_assets(chroot)
+
+    title_active = chroot.target_root / "usr" / "share" / "themes" / "Yaru-grey-dark" / "xfwm4" / "title-1-active.png"
+    assert title_active.exists()
+    assert not (chroot.target_root / "themes" / "Yaru-grey-dark").exists()
+
+
 
 
