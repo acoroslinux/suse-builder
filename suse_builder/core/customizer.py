@@ -1345,8 +1345,6 @@ class SystemCustomizer:
 
         from suse_builder.core.path_utils import resolve_from_project
         
-        grub_bg_src = resolve_from_project("configs/custom_files/boot/grub2/themes/suse-modern/suse-grub-bg.jpg")
-        
         # Ensure the symlink exists so grub2-mkconfig on the installed system finds the theme
         boot_themes = self.target_root / "boot" / "grub2" / "themes"
         boot_themes.mkdir(parents=True, exist_ok=True)

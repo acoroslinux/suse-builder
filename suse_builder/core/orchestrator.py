@@ -434,6 +434,8 @@ class BuildOrchestrator:
             if self.generate_manifest and artifact and artifact.exists():
                 self._generate_checksums(artifact)
 
+            hook_manager.run_stage("post-iso")
+
             if self.mode != "mock":
                 self._save_build_fingerprint(current_fingerprint)
 

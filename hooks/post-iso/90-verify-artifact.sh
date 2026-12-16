@@ -2,7 +2,7 @@
 set -euo pipefail
 
 echo "=================================================="
-echo "⚓ [POST-CHROOT HOOK] Verifying Binary Artifacts"
+echo "⚓ [POST-ISO HOOK] Verifying Binary Artifacts"
 echo "=================================================="
 
 OUTPUT_DIR="./output"

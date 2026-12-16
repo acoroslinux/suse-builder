@@ -18,6 +18,7 @@ class HookManager:
       - pre-chroot: Runs on the host before entering the chroot.
       - chroot: Runs inside the chroot environment.
       - post-chroot: Runs on the host after the chroot is fully customized but before image creation.
+      - post-iso: Runs on the host after the final artifact and checksums are created.
     """
 
     def __init__(self, chroot_manager, config: Dict[str, Any]):
@@ -28,7 +29,7 @@ class HookManager:
 
     def _ensure_dirs(self):
         """Ensures the standard hook directories exist."""
-        for stage in ["pre-chroot", "chroot", "post-chroot"]:
+        for stage in ["pre-chroot", "chroot", "post-chroot", "post-iso"]:
             (self.hooks_base / stage).mkdir(parents=True, exist_ok=True)
 
     def run_stage(self, stage: str):

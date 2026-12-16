@@ -1,6 +1,6 @@
 {
   "os_name": "openSUSE Modern",
-  "grub_background": "configs/custom_files/boot/grub2/themes/suse-modern/suse-grub-bg.jpg",
+  "grub_background": "configs/custom_files/boot/grub2/themes/suse-modern/background.png",
   "plymouth_theme_dir": "configs/custom_files/plymouth/themes/suse-modern",
   "desktop_wallpaper": "configs/custom_files/backgrounds/suse-cyber-chameleon.jpg",
   "icon_theme": "Papirus-Dark",
