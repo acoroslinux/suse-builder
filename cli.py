@@ -122,8 +122,8 @@ def main():
     parser.add_argument(
         "--distro",
         type=str,
-        default="leap-15.6",
-        help="Distro profile (leap-15.6, tumbleweed, leap-16.0, slowroll). Default: leap-15.6",
+        default="leap-16.0",
+        help="Distro profile (leap-16.0, leap-16.1, leap-15.6, tumbleweed, slowroll). Default: leap-16.0",
     )
 
     parser.add_argument(

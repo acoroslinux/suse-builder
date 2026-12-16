@@ -135,20 +135,59 @@ class ISOEngine:
 
         compression = self.config.get("compression", "zstd")
         num_cpus = os.cpu_count() or 4
-        logger.info(f"Creating SquashFS with {compression} compression using {num_cpus} cores...")
-        # Ensure essential mountpoint directories exist in target_root before compressing
-        for d in ["proc", "sys", "dev", "run", "tmp", "var/tmp"]:
-            (source_dir / d).mkdir(parents=True, exist_ok=True)
 
+        # openSUSE Live (dmsquash-live) requires squashfs.img to wrap LiveOS/rootfs.img (ext4 loop).
+        # Structure: squashfs.img → (contains) LiveOS/rootfs.img (ext4 with real rootfs inside).
+        liveos_stage = output_path.parent / "_liveos_stage"
+        liveos_dir = liveos_stage / "LiveOS"
+        rootfs_img = liveos_dir / "rootfs.img"
+
+        if liveos_stage.exists():
+            shutil.rmtree(liveos_stage, ignore_errors=True)
+        liveos_dir.mkdir(parents=True, exist_ok=True)
+
+        # Estimate rootfs size + 15% overhead, minimum 3072 MB
+        du = subprocess.run(["du", "-sm", str(source_dir)], capture_output=True, text=True)
+        try:
+            du_mb = int(du.stdout.split()[0])
+        except Exception:
+            du_mb = 5120
+        img_mb = max(3072, int(du_mb * 1.15))
+        logger.info(f"Creating openSUSE Live rootfs.img ({img_mb} MiB sparse ext4) from {source_dir}...")
+
+        # Create sparse ext4 image
+        subprocess.run(["dd", "if=/dev/zero", f"of={rootfs_img}", "bs=1M", "count=0", f"seek={img_mb}"], check=True)
+        subprocess.run(["mkfs.ext4", "-L", "LiveOS", "-m", "0", "-F", str(rootfs_img)], check=True)
+
+        # Mount and rsync rootfs content into it
+        mnt = liveos_stage / "mnt_rootfs"
+        mnt.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["mount", "-o", "loop", str(rootfs_img), str(mnt)], check=True)
+        try:
+            subprocess.run([
+                "rsync", "-aHAX", "--delete",
+                "--exclude=/proc/*", "--exclude=/sys/*", "--exclude=/dev/*",
+                "--exclude=/tmp/*", "--exclude=/var/cache/zypp/*", "--exclude=/run/*",
+                "--exclude=/var/tmp/*",
+                f"{source_dir}/", f"{mnt}/"
+            ], check=True)
+            for d in ["proc", "sys", "dev", "tmp", "run", "mnt"]:
+                (mnt / d).mkdir(parents=True, exist_ok=True)
+        finally:
+            subprocess.run(["umount", str(mnt)], check=False)
+            try:
+                mnt.rmdir()
+            except Exception:
+                pass
+
+        logger.info(f"Creating SquashFS (wrapping LiveOS/rootfs.img) with {compression} compression using {num_cpus} CPU cores...")
         mksquashfs_args = [
-            str(source_dir),
+            str(liveos_stage),
             str(output_path),
             "-comp", compression,
             "-b", "1M",
             "-processors", str(num_cpus),
             "-noappend",
-            "-wildcards",
-            "-e", "proc/*", "sys/*", "dev/*", "run/*", "tmp/*", "var/tmp/*", "var/cache/zypp/*"
         ]
 
         if compression == "zstd":
@@ -162,6 +201,7 @@ class ISOEngine:
             mksquashfs_args.extend(["-Xdict-size", "100%"])
 
         self.toolchain.run_tool("mksquashfs", mksquashfs_args)
+        shutil.rmtree(liveos_stage, ignore_errors=True)
 
     def generate_grub_efi_image(self):
         efiboot_img = self.iso_staging / "boot" / "grub2" / "efiboot.img"

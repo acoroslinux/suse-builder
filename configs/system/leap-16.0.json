@@ -1,6 +1,6 @@
 {
   "distro": "leap-16.0",
-  "distro_name": "openSUSE Leap 16.0 (Next)",
+  "distro_name": "openSUSE Leap 16.0",
   "repos": [
     {
       "name": "repo-oss",

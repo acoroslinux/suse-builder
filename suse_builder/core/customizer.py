@@ -850,7 +850,7 @@ class SystemCustomizer:
             'add_dracutmodules+=" dmsquash-live pollcdrom qemu qemu-net base rootfs-block udev-rules kernel-modules plymouth drm "\n'
             'omit_dracutmodules+=" checkisomd5 "\n'
             'compress="xz"\n'
-            'add_drivers+=" squashfs loop overlay iso9660 isofs zstd zstd_decompress dm_mod sr_mod cdrom sd_mod ahci ata_piix ata_generic pata_acpi pata_serverworks virtio_blk virtio_scsi virtio_pci virtio_net uas usb_storage nvme bochs-drm vmwgfx virtio-gpu qxl nouveau radeon amdgpu i915 "\n'
+            'add_drivers+=" squashfs loop overlay iso9660 isofs zstd zstd_decompress dm_mod sr_mod cdrom sd_mod ahci virtio_blk virtio_scsi virtio_pci virtio_net uas usb_storage nvme vmwgfx nouveau radeon amdgpu i915 "\n'
             'filesystems+=" squashfs iso9660 overlay vfat ext4 "\n'
             'hostonly="no"\n'
         )

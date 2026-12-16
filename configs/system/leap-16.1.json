@@ -1,0 +1,14 @@
+{
+  "distro": "leap-16.1",
+  "distro_name": "openSUSE Leap 16.1 (Beta)",
+  "repos": [
+    {
+      "name": "repo-oss",
+      "url": "http://download.opensuse.org/distribution/leap/16.1/repo/oss/"
+    },
+    {
+      "name": "repo-non-oss",
+      "url": "http://download.opensuse.org/distribution/leap/16.1/repo/non-oss/"
+    }
+  ]
+}

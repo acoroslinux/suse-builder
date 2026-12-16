@@ -86,8 +86,13 @@ class HookManager:
         
         try:
             # Copy script into the chroot's /tmp directory
+            target_script.parent.mkdir(parents=True, exist_ok=True)
             target_script.write_bytes(script.read_bytes())
             target_script.chmod(0o755)
+
+            if getattr(self.chroot, "mode", "") == "mock":
+                logger.info(f"    [Mock] Simulated chroot hook: {script.name}")
+                return
             
             # Execute inside the chroot
             self.chroot.run_in_chroot(
@@ -100,4 +105,7 @@ class HookManager:
         finally:
             # Cleanup the injected script
             if target_script.exists():
-                target_script.unlink()
+                try:
+                    target_script.unlink()
+                except Exception:
+                    pass

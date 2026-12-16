@@ -31,18 +31,19 @@ class ToolchainManager:
         force_isolated: bool = False,
         target_arch: str = "x86_64",
         distro: str = "tumbleweed",
+        cache_dir: Optional[Path] = None,
     ):
         self.workdir_base = Path(workdir_base).resolve()
         self.mode = mode.lower()
         self.force_isolated = force_isolated
         self.target_arch = target_arch.lower()
-        self.distro = distro
-        self.build_host_dir = self.workdir_base.parent / "build_host"
-        self.cache_dir = self.workdir_base.parent / "cache"
+        from suse_builder.core.path_utils import resolve_from_project
+        self.build_host_dir = (self.workdir_base / "build_host").resolve()
+        self.cache_dir = Path(cache_dir).resolve() if cache_dir else resolve_from_project("cache")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.is_mounted = False
         self.use_isolated = False
-        self.project_root = self.workdir_base.parent.parent
+        self.project_root = resolve_from_project("")
         self.project_mount = self.build_host_dir / "project"
 
     def _bootstrap_url(self) -> str:

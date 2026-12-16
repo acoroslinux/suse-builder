@@ -16,7 +16,8 @@ def _write_minimal_bootstrap_archive(archive_path: Path) -> None:
 
 def test_bootstrap_build_host_uses_cached_archive(tmp_path, monkeypatch):
     workdir = tmp_path / "workdir" / "x86_64"
-    manager = ToolchainManager(workdir_base=workdir, mode="real", force_isolated=True)
+    cache_dir = tmp_path / "cache"
+    manager = ToolchainManager(workdir_base=workdir, mode="real", force_isolated=True, cache_dir=cache_dir)
 
     archive_path = manager.cache_dir / "tumbleweed-build-host-x86_64.tar.xz"
     _write_minimal_bootstrap_archive(archive_path)
@@ -36,7 +37,8 @@ def test_bootstrap_build_host_uses_cached_archive(tmp_path, monkeypatch):
 
 def test_bootstrap_build_host_downloads_archive_when_missing(tmp_path, monkeypatch):
     workdir = tmp_path / "workdir" / "x86_64"
-    manager = ToolchainManager(workdir_base=workdir, mode="real", force_isolated=True)
+    cache_dir = tmp_path / "cache"
+    manager = ToolchainManager(workdir_base=workdir, mode="real", force_isolated=True, cache_dir=cache_dir)
 
     archive_path = manager.cache_dir / "tumbleweed-build-host-x86_64.tar.xz"
     assert not archive_path.exists()

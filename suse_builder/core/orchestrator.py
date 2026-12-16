@@ -30,7 +30,7 @@ class BuildOrchestrator:
         self,
         arch: str = "x86_64",
         config_path: str = "configs/global_build.json",
-        distro: Optional[str] = "tumbleweed",
+        distro: Optional[str] = "leap-16.0",
         desktop: Optional[str] = None,
         kernel: Optional[str] = "kernel-default",
         bootloader: Optional[str] = "grub2-hybrid",
@@ -254,8 +254,12 @@ class BuildOrchestrator:
             and previous_fingerprint is not None
             and previous_fingerprint == current_fingerprint
         )
-        if self.mode != "mock" and not self.clean and previous_fingerprint and previous_fingerprint != current_fingerprint:
-            logger.info("Build choices changed since previous run; forcing rootfs rebuild despite --no-clean.")
+        if self.mode != "mock" and previous_fingerprint and previous_fingerprint != current_fingerprint:
+            logger.info("Build choices, architecture or codebase changed since previous run. Invalidating workdir and build_host.")
+            if os.geteuid() == 0:
+                unmount_all_under(self.workdir)
+            import shutil
+            shutil.rmtree(self.workdir, ignore_errors=True)
 
         import time
         t_total_start = time.perf_counter()
@@ -405,7 +409,6 @@ class BuildOrchestrator:
             self.timings["initramfs"] = time.perf_counter() - t0
 
             chroot.umount_virtual_fs()
-            toolchain.umount_virtual_fs()
             if self.mode != "mock" and os.geteuid() == 0:
                 unmount_all_under(self.target_root, include_self=False)
 
@@ -445,13 +448,6 @@ class BuildOrchestrator:
 
             return artifact
         finally:
-            if self.clean and self.mode != "mock":
-                if os.geteuid() == 0:
-                    unmount_all_under(resolve_from_project("workdir"))
-                if hasattr(self, 'workdir') and self.workdir and self.workdir.exists():
-                    import shutil
-                    shutil.rmtree(self.workdir, ignore_errors=True)
-
             try:
                 chroot.umount_virtual_fs()
             except Exception:
@@ -697,9 +693,20 @@ fi
     def _state_file_path(self) -> Path:
         return self.workdir / ".build_state.json"
 
+    def _compute_code_hash(self) -> str:
+        hasher = hashlib.sha256()
+        base_dir = resolve_from_project("suse_builder")
+        for p in sorted(base_dir.rglob("*.py")):
+            hasher.update(str(p.relative_to(base_dir)).encode("utf-8"))
+            try:
+                hasher.update(p.read_bytes())
+            except Exception:
+                pass
+        return hasher.hexdigest()
+
     def _effective_build_fingerprint(self) -> str:
-        # Keep only rootfs-affecting choices so no-clean reuse remains safe.
         payload = {
+            "code_hash": self._compute_code_hash(),
             "arch": self.arch,
             "distro": self.distro,
             "desktop": self.desktop,
