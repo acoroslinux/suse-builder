@@ -609,7 +609,11 @@ fi
             )
 
     def _fix_output_permissions(self, output_dir: Path):
-        """Fix ownership of output directory and workdir from root to SUDO_USER if invoked via sudo."""
+        """Fix ownership of output directory from root to SUDO_USER if invoked via sudo.
+
+        Never touches self.workdir (which contains rootfs/build_host trees) and never
+        follows symlinks so host system files cannot be modified.
+        """
         sudo_uid = os.environ.get("SUDO_UID")
         sudo_gid = os.environ.get("SUDO_GID")
         if not (sudo_uid and sudo_gid):
@@ -618,23 +622,20 @@ fi
         try:
             uid = int(sudo_uid)
             gid = int(sudo_gid)
-            targets = [output_dir, self.workdir]
-            for target_path in targets:
-                if not target_path.exists():
-                    continue
-                for root, dirs, files in os.walk(target_path):
-                    for d in dirs:
-                        try:
-                            os.chown(os.path.join(root, d), uid, gid)
-                        except Exception:
-                            pass
-                    for f in files:
-                        try:
-                            os.chown(os.path.join(root, f), uid, gid)
-                        except Exception:
-                            pass
-                os.chown(target_path, uid, gid)
-            logger.info(f"Updated ownership of build artifacts and workdir to non-root user ({sudo_uid}:{sudo_gid})")
+            target_path = Path(output_dir)
+            if not target_path.exists() or target_path.is_symlink():
+                return
+            for root, dirs, files in os.walk(target_path, followlinks=False):
+                for name in dirs + files:
+                    entry = os.path.join(root, name)
+                    if os.path.islink(entry):
+                        continue
+                    try:
+                        os.lchown(entry, uid, gid)
+                    except Exception:
+                        pass
+            os.lchown(target_path, uid, gid)
+            logger.info(f"Updated ownership of build artifacts to non-root user ({sudo_uid}:{sudo_gid})")
         except Exception as e:
             logger.warning(f"Could not update output ownership: {e}")
 

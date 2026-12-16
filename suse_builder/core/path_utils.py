@@ -20,6 +20,8 @@ def unmount_all_under(target_dir: Path, include_self: bool = False) -> None:
         return
 
     target_resolved = target_dir.resolve()
+    if target_resolved == Path("/"):
+        raise ValueError("Refusing to unmount '/'")
     target_str = str(target_resolved)
 
     mounts = []

@@ -135,3 +135,50 @@ def test_post_build_cleanup_on_build_failure(tmp_path, monkeypatch):
     # workdir must still be cleaned up on failure when clean=True
     assert not orch.workdir.exists()
 
+
+def test_fix_output_permissions_ignores_workdir_and_symlinks(tmp_path, monkeypatch):
+    import os
+    orch = make_orchestrator(tmp_path=tmp_path, clean=False)
+    output_dir = tmp_path / "output"
+    output_dir.mkdir(parents=True)
+    artifact = output_dir / "test.iso"
+    artifact.write_text("iso")
+
+    host_secret = tmp_path / "host_secret"
+    host_secret.write_text("do-not-touch")
+    (output_dir / "bad_link").symlink_to(host_secret)
+
+    orch.workdir.mkdir(parents=True, exist_ok=True)
+    workdir_file = orch.workdir / "rootfs_file"
+    workdir_file.write_text("rootfs")
+    (orch.workdir / "rootfs_link").symlink_to(host_secret)
+
+    lchown_calls = []
+    monkeypatch.setenv("SUDO_UID", "1000")
+    monkeypatch.setenv("SUDO_GID", "1000")
+    monkeypatch.setattr(os, "lchown", lambda path, uid, gid: lchown_calls.append(str(path)))
+    monkeypatch.setattr(os, "chown", lambda *a, **kw: pytest.fail("os.chown must not be called"))
+
+    orch._fix_output_permissions(output_dir)
+
+    assert str(artifact) in lchown_calls
+    assert str(output_dir) in lchown_calls
+    assert str(host_secret) not in lchown_calls
+    assert str(workdir_file) not in lchown_calls
+    assert str(orch.workdir) not in lchown_calls
+
+
+def test_chroot_manager_refuses_host_root(tmp_path):
+    from suse_builder.core.chroot_manager import ChrootManager, ChrootManagerError
+    cm = ChrootManager(Path("/"), mode="real")
+    with pytest.raises(ChrootManagerError, match="host root"):
+        cm.run_in_chroot(["true"])
+
+
+def test_unmount_all_under_refuses_host_root(monkeypatch):
+    import os
+    from suse_builder.core.path_utils import unmount_all_under
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    with pytest.raises(ValueError, match="Refusing to unmount"):
+        unmount_all_under(Path("/"))
+

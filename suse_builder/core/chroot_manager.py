@@ -169,6 +169,11 @@ class ChrootManager:
             logger.info(f"[MOCK CHROOT EXEC] {cmd_str}")
             return subprocess.CompletedProcess(args=command, returncode=0, stdout="", stderr="")
 
+        if self.target_root.resolve() == Path("/"):
+            raise ChrootManagerError("Refusing to execute chroot on host root '/'")
+        if not self.target_root.is_dir():
+            raise ChrootManagerError(f"Chroot target directory does not exist: {self.target_root}")
+
         env_prefix = ["/usr/bin/env", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C.UTF-8", "LC_ALL=C.UTF-8"]
         if isinstance(command, str):
             cmd = ["chroot", str(self.target_root)] + env_prefix + ["/bin/sh", "-c", command]
